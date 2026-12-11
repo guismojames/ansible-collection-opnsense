@@ -91,8 +91,10 @@ an `ansible_collections/<namespace>/<name>/` directory (the Makefile does it).
   change real network configuration and can cut access.
 - Never read, print or commit credentials, `.env`, vault passwords or local
   inventories.
-- **Bitbucket Free constraints**: Git LFS (1 GB quota) is not used and must
-  not be enabled; never commit `*.tar.gz` builds, archives or large files.
+- **Bitbucket Free constraints**: the whole `open` workspace shares 1 GB of
+  storage (Git history of every repository plus LFS). Git LFS is not used
+  and must not be enabled. Never commit `*.tar.gz` builds, archives or large files.
+  A file removed later still counts: it stays in the history.
   Build minutes are limited: do not add heavy steps to
   `bitbucket-pipelines.yml`; put matrices in `.github/workflows/`.
 - Do not push, tag, release or publish to Galaxy: maintainers do this.
