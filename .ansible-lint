@@ -1,0 +1,8 @@
+---
+profile: production
+exclude_paths:
+  - .tmp/
+  - .github/
+  - tests/output/
+  - changelogs/changelog.yaml
+  - bitbucket-pipelines.yml

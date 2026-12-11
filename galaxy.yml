@@ -1,0 +1,38 @@
+---
+# "changeme" is a placeholder namespace: replace it in every file at once.
+namespace: changeme
+name: opnsense
+version: 0.1.0
+readme: README.md
+authors:
+  - Jonathan Gentilhomme
+description: Ansible modules and plugins to manage OPNsense firewalls through the OPNsense REST API.
+license:
+  - GPL-3.0-or-later
+tags:
+  - opnsense
+  - firewall
+  - networking
+  - security
+  - infrastructure
+dependencies: {}
+repository: https://bitbucket.org/open/ansible-collection-opnsense
+documentation: https://bitbucket.org/open/ansible-collection-opnsense/src/main/README.md
+homepage: https://bitbucket.org/open/ansible-collection-opnsense
+issues: https://bitbucket.org/open/ansible-collection-opnsense/issues
+build_ignore:
+  - .github
+  - .tmp
+  - .gitignore
+  - .gitattributes
+  - .editorconfig
+  - .yamllint
+  - .ansible-lint
+  - AGENTS.md
+  - Makefile
+  - bitbucket-pipelines.yml
+  - renovate.json
+  - requirements-dev.txt
+  - changelogs/.plugin-cache.yaml
+  - tests/output
+  - '*.tar.gz'

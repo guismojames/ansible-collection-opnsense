@@ -1,0 +1,18 @@
+# Normalise line endings (ansible-test sanity rejects CRLF).
+* text=auto eol=lf
+
+*.py     diff=python
+*.ps1    text eol=crlf
+
+# Binary formats (none should be committed; see .gitignore).
+*.png    binary
+*.jpg    binary
+*.gz     binary
+*.zip    binary
+
+# Generated files
+CHANGELOG.md                linguist-generated=true
+changelogs/changelog.yaml   linguist-generated=true
+
+# Git LFS is intentionally NOT used (Bitbucket Free: 1 GB LFS quota).
+# Do not add "filter=lfs" rules here.

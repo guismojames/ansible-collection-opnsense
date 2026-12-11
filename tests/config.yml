@@ -1,0 +1,5 @@
+---
+# Modules call the OPNsense REST API and run on the Ansible controller
+# (connection: local / delegate_to: localhost, or an httpapi connection).
+modules:
+  python_requires: controller

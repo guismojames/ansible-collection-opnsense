@@ -1,0 +1,67 @@
+# Bitbucket Pipelines: Bitbucket Free has a small monthly build-minute quota,
+# so this pipeline stays deliberately small:
+#   - pull requests and main: lint + sanity on ONE ansible-core version;
+#   - main and tags: mirror to GitHub, where the full version matrix runs;
+#   - tags: build and publish to Ansible Galaxy (manual trigger).
+#
+# Repository variables (Repository settings > Pipelines):
+#   GITHUB_MIRROR_URL  e.g. git@github.com:changeme/ansible-collection-opnsense.git
+#   GALAXY_API_KEY     (secured) Ansible Galaxy API token
+# SSH key (Repository settings > Pipelines > SSH keys) with write access to the
+# GitHub mirror (deploy key), plus github.com in known hosts.
+
+image: python:3.13-slim
+
+definitions:
+  steps:
+    - step: &check
+        name: Lint and sanity (ansible-core latest)
+        max-time: 15
+        caches:
+          - pip
+        script:
+          - apt-get update -qq && apt-get install -y -qq --no-install-recommends git > /dev/null
+          - pip install -q -r requirements-dev.txt
+          - yamllint .
+          - antsibull-changelog lint
+          - |
+            NS=$(sed -n 's/^namespace: *//p' galaxy.yml)
+            NAME=$(sed -n 's/^name: *//p' galaxy.yml)
+            DEST="/tmp/ansible_collections/$NS/$NAME"
+            mkdir -p "$DEST"
+            git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$DEST"
+            cd "$DEST" && ansible-test sanity --venv --requirements --python 3.13 -v
+    - step: &mirror
+        name: Mirror to GitHub
+        max-time: 3
+        image: alpine/git:latest
+        clone:
+          depth: full
+        script:
+          - test -n "$GITHUB_MIRROR_URL" || { echo "GITHUB_MIRROR_URL not set, skipping"; exit 0; }
+          - if [ -n "$BITBUCKET_TAG" ]; then git push "$GITHUB_MIRROR_URL" "refs/tags/$BITBUCKET_TAG"; else git push --force "$GITHUB_MIRROR_URL" "HEAD:refs/heads/$BITBUCKET_BRANCH"; fi
+    - step: &publish
+        name: Build and publish to Ansible Galaxy
+        max-time: 5
+        trigger: manual
+        deployment: production
+        script:
+          - pip install -q "ansible-core>=2.19"
+          - |
+            VERSION=$(sed -n 's/^version: *//p' galaxy.yml)
+            test "v$VERSION" = "$BITBUCKET_TAG" || { echo "Tag $BITBUCKET_TAG does not match galaxy.yml version $VERSION"; exit 1; }
+          - ansible-galaxy collection build --output-path /tmp/dist
+          - ansible-galaxy collection publish /tmp/dist/*.tar.gz --api-key "$GALAXY_API_KEY"
+
+pipelines:
+  pull-requests:
+    '**':
+      - step: *check
+  branches:
+    main:
+      - step: *check
+      - step: *mirror
+  tags:
+    'v*':
+      - step: *mirror
+      - step: *publish

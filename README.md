@@ -1,29 +1,99 @@
-# README #
+# OPNsense Collection for Ansible
 
-This README would normally document whatever steps are necessary to get your application up and running.
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPLv3+-blue.svg)](LICENSE)
 
-### What is this repository for? ###
+The `changeme.opnsense` collection provides Ansible modules and plugins to
+manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API.
 
-* Quick summary
-* Version
-* [Learn Markdown](https://bitbucket.org/tutorials/markdowndemo)
+> **Status: early development.** No module is available yet, and interfaces
+> may change before `1.0.0`.
 
-### How do I get set up? ###
+## Requirements
 
-* Summary of set up
-* Configuration
-* Dependencies
-* Database configuration
-* How to run tests
-* Deployment instructions
+| Component | Version |
+|-----------|---------|
+| ansible-core | >= 2.19 (see [meta/runtime.yml](meta/runtime.yml)) |
+| Python (controller) | as supported by your ansible-core version |
+| OPNsense | a release with the REST API enabled |
 
-### Contribution guidelines ###
+Modules run on the Ansible **controller** and call the firewall API over
+HTTPS: nothing has to be installed on the firewall.
 
-* Writing tests
-* Code review
-* Other guidelines
+## Installation
 
-### Who do I talk to? ###
+From Ansible Galaxy (once published):
 
-* Repo owner or admin
-* Other community or team contact
+```shell
+ansible-galaxy collection install changeme.opnsense
+```
+
+From source:
+
+```shell
+ansible-galaxy collection install git+https://bitbucket.org/open/ansible-collection-opnsense.git
+```
+
+Or in a `requirements.yml`:
+
+```yaml
+---
+collections:
+  - name: changeme.opnsense
+```
+
+## Authentication
+
+Create an API key in OPNsense (**System > Access > Users > API keys**) for a
+dedicated user that only has the privileges the managed objects need.
+
+| Option | Environment variable | Description |
+|--------|----------------------|-------------|
+| `uri` | `OPNSENSE_URI` | Base URL of the firewall |
+| `api_key` | `OPNSENSE_API_KEY` | API key |
+| `api_secret` | `OPNSENSE_API_SECRET` | API secret |
+| `validate_certs` | `OPNSENSE_INSECURE` (inverted) | TLS certificate verification |
+
+Store credentials in Ansible Vault or a secrets manager, never in clear text.
+The same variables are used by the companion
+[Terraform / OpenTofu provider](https://bitbucket.org/open/terraform-provider-opnsense).
+
+## Content
+
+| Type | Name | Description |
+|------|------|-------------|
+| - | - | Nothing yet |
+
+## Development
+
+```shell
+python3 -m venv .venv && . .venv/bin/activate
+pip install -r requirements-dev.txt
+
+make lint            # yamllint + ansible-lint
+make changelog-lint  # validate changelog fragments
+make sanity          # ansible-test sanity (Docker by default)
+make units           # ansible-test units
+make build           # build the collection tarball into .tmp/dist
+```
+
+`ansible-test` requires an `ansible_collections/<namespace>/<name>/` path:
+the Makefile copies the working tree into `.tmp/` for you. Without Docker:
+`make sanity ANSIBLE_TEST_OPTS="--venv --requirements --python 3.13"`.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
+
+## Repositories
+
+- Source of truth and contributions: <https://bitbucket.org/open/ansible-collection-opnsense>
+- Read-only mirror (CI matrix): `github.com/changeme/ansible-collection-opnsense`
+
+## Release notes
+
+See [CHANGELOG.md](CHANGELOG.md).
+
+## License
+
+GNU General Public License v3.0 or later. See [LICENSE](LICENSE) for the full text.
+
+OPNsense is a registered trademark of Deciso B.V. This project is not
+affiliated with or endorsed by Deciso B.V.

@@ -1,0 +1,12 @@
+---
+edit_on_github:
+  repository: changeme/ansible-collection-opnsense
+  branch: main
+  path_prefix: ''
+
+extra_links:
+  - description: Report an issue
+    url: https://bitbucket.org/open/ansible-collection-opnsense/issues
+
+communication:
+  forums: []
