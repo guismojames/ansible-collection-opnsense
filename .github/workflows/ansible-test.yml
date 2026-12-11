@@ -1,5 +1,6 @@
 # Runs on the GitHub mirror (read-only copy of the Bitbucket repository):
 # full ansible-core matrix, which would be too costly on Bitbucket Free.
+---
 name: CI
 
 on:
