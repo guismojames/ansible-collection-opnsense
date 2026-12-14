@@ -36,7 +36,7 @@ bitbucket-pipelines.yml          minimal CI on Bitbucket (limited build minutes)
 ```shell
 make lint              # yamllint + ansible-lint
 make changelog-lint    # antsibull-changelog lint
-make sanity            # ansible-test sanity (copies the tree to .tmp/ansible_collections/...)
+make sanity            # ansible-test sanity (copies the tree to $TMPDIR or /tmp, outside the repo)
 make units             # ansible-test units
 make build             # ansible-galaxy collection build into .tmp/dist
 make integration       # REAL firewall changes: ask the user first

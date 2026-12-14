@@ -77,7 +77,8 @@ make build           # build the collection tarball into .tmp/dist
 ```
 
 `ansible-test` requires an `ansible_collections/<namespace>/<name>/` path:
-the Makefile copies the working tree into `.tmp/` for you. Without Docker:
+the Makefile copies the working tree into such a tree under `$TMPDIR` (or
+`/tmp`), outside the repository, for you. Without Docker:
 `make sanity ANSIBLE_TEST_OPTS="--venv --requirements --python 3.13"`.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.

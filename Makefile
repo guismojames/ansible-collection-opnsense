@@ -1,12 +1,15 @@
 # ansible-test requires the collection to live in
 #   .../ansible_collections/<namespace>/<name>/
 # These targets copy the tracked (and new, non-ignored) files into such a tree
-# under .tmp/ and run the tools there, so the repository can be cloned anywhere.
+# and run the tools there, so the repository can be cloned anywhere. The tree
+# must live OUTSIDE this Git repository: ansible-test lists files with git, and
+# would not see a copy placed in an ignored directory such as .tmp/.
 
 NAMESPACE := $(shell sed -n 's/^namespace: *//p' galaxy.yml)
 NAME      := $(shell sed -n 's/^name: *//p' galaxy.yml)
 VERSION   := $(shell sed -n 's/^version: *//p' galaxy.yml)
-COLL_DIR  := .tmp/ansible_collections/$(NAMESPACE)/$(NAME)
+TEST_ROOT ?= $(or $(TMPDIR),/tmp)/ansible-test-$(NAMESPACE)-$(NAME)
+COLL_DIR  := $(TEST_ROOT)/ansible_collections/$(NAMESPACE)/$(NAME)
 
 # Use "--docker default" (recommended) or e.g. "--venv --requirements --python 3.13".
 ANSIBLE_TEST_OPTS ?= --docker default
@@ -45,4 +48,4 @@ build:
 	ansible-galaxy collection build --force --output-path .tmp/dist
 
 clean:
-	rm -rf .tmp tests/output
+	rm -rf .tmp tests/output $(TEST_ROOT)
