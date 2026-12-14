@@ -43,3 +43,38 @@ notes:
     with C(connection: local) or C(delegate_to: localhost)."
   - The API key's user needs the privileges of the API endpoints the module uses.
 """
+
+    # Options shared by the firewall rule modules (see module_utils/opnsense_rules.py).
+    RULE = r"""
+options:
+  uuid:
+    description:
+      - UUID of the rule. When set, it identifies the rule and O(description) can be changed.
+      - The rule must exist; omit O(uuid) to create a rule.
+    type: str
+  description:
+    description:
+      - Description of the rule.
+      - Without O(uuid), identifies the rule; the module fails if several rules have this description.
+    type: str
+  state:
+    description:
+      - V(present) creates or updates the rule, V(absent) deletes it.
+    type: str
+    choices: [present, absent]
+    default: present
+  sequence:
+    description:
+      - Evaluation order of the rule, from 1 to 999999, lower first.
+      - When not set, the current sequence is kept; a new rule gets the next free number.
+    type: int
+  reconfigure:
+    description:
+      - Apply the change on the firewall (filter reload) when something changed.
+      - Set to V(false) when changing many rules, and apply once at the end.
+    type: bool
+    default: true
+notes:
+  - Identify rules by O(uuid) when their description may change or is not unique.
+  - Only the documented options are managed. Other rule options keep the value set in the web interface.
+"""

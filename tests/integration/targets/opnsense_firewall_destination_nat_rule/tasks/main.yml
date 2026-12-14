@@ -1,0 +1,105 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab): creates and deletes a temporary port
+# forward on wan. It only matches a documentation destination
+# (198.51.100.10, RFC 5737) and redirects to another one (192.0.2.10), so it
+# cannot redirect real traffic.
+- name: Firewall destination NAT rule integration tests
+  block:
+    - name: Pick a unique rule description
+      ansible.builtin.set_fact:
+        rule_description: "ansible_test_{{ 99999999 | random }}"
+
+    - name: Create disabled (check mode)
+      guismojames.opnsense.opnsense_firewall_destination_nat_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        interface: [wan]
+        ip_protocol: inet
+        protocol: tcp
+        destination_net: 198.51.100.10
+        destination_port: "8443"
+        target: 192.0.2.10
+        local_port: "443"
+      check_mode: true
+      register: create_check
+
+    - name: Create disabled
+      guismojames.opnsense.opnsense_firewall_destination_nat_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        interface: [wan]
+        ip_protocol: inet
+        protocol: tcp
+        destination_net: 198.51.100.10
+        destination_port: "8443"
+        target: 192.0.2.10
+        local_port: "443"
+      register: create
+
+    - name: Create again with an upper-case protocol (idempotence)
+      guismojames.opnsense.opnsense_firewall_destination_nat_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        interface: [wan]
+        ip_protocol: inet
+        protocol: TCP
+        destination_net: 198.51.100.10
+        destination_port: "8443"
+        target: 192.0.2.10
+        local_port: "443"
+      register: create_again
+
+    - name: Enable with a port range, found by UUID, and rename
+      guismojames.opnsense.opnsense_firewall_destination_nat_rule:
+        uuid: "{{ create.rule.uuid }}"
+        description: "{{ rule_description }} & update"
+        enabled: true
+        destination_port: 8000-8443
+      register: update
+
+    - name: Check results
+      ansible.builtin.assert:
+        that:
+          - create_check is changed
+          - create is changed
+          - create.rule.uuid | length > 0
+          - create.rule.sequence > 0
+          - create.rule.enabled is false
+          - create.rule.interface == ['wan']
+          - create.rule.protocol == 'tcp'
+          - create.rule.target == '192.0.2.10'
+          - create_again is not changed
+          - update is changed
+          - update.rule.uuid == create.rule.uuid
+          - update.rule.enabled is true
+          - update.rule.destination_port == '8000-8443'
+          - update.rule.description == rule_description ~ ' & update'
+
+    - name: Delete
+      guismojames.opnsense.opnsense_firewall_destination_nat_rule:
+        uuid: "{{ create.rule.uuid }}"
+        state: absent
+      register: delete
+
+    - name: Delete again (idempotence)
+      guismojames.opnsense.opnsense_firewall_destination_nat_rule:
+        description: "{{ rule_description }} & update"
+        state: absent
+      register: delete_again
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - delete is changed
+          - delete_again is not changed
+
+  always:
+    - name: Clean up
+      guismojames.opnsense.opnsense_firewall_destination_nat_rule:
+        description: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ rule_description }}"
+        - "{{ rule_description }} & update"
+      failed_when: false
