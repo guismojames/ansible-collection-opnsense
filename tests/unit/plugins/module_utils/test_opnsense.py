@@ -280,3 +280,10 @@ def test_fail_from_error():
     assert module.failed['validations'] == {'alias.name': 'Bad'}
     assert module.failed['status'] == 200
     assert module.failed['changed'] is False
+
+
+def test_html_entities(api, client):
+    api((200, '{"description": "a &amp; b &lt;c&gt; &amp;lt;"}'), (400, '{"errorMessage": "alias a &amp; b in use"}'))
+    assert client.get('core/x/y') == {'description': 'a & b <c> &lt;'}
+    with pytest.raises(OPNsenseError, match='alias a & b in use'):
+        client.get('core/x/y')

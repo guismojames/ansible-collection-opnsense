@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 
 from urllib.error import HTTPError, URLError
 from urllib.parse import quote, urlsplit, urlunsplit
@@ -46,6 +47,16 @@ DEFAULT_TIMEOUT = 60
 USER_AGENT = 'ansible-collection-guismojames.opnsense'
 
 _TRUNCATE = 200
+
+# OPNsense encodes its whole JSON output with htmlspecialchars(ENT_NOQUOTES):
+# revert it in a single pass, which keeps it exact ("&amp;lt;" becomes "&lt;").
+_HTML_ENTITIES = {'lt': '<', 'gt': '>', 'amp': '&'}
+_HTML_ENTITY_RE = re.compile(r'&(lt|gt|amp);')
+
+
+def html_unescape(text):
+    """Revert the htmlspecialchars(ENT_NOQUOTES) encoding of OPNsense responses."""
+    return _HTML_ENTITY_RE.sub(lambda m: _HTML_ENTITIES[m.group(1)], text)
 
 
 class OPNsenseError(Exception):
@@ -185,7 +196,7 @@ class OPNsenseClient:
                 method=method, path=path,
             ) from None
 
-        text = to_text(body or b'', errors='surrogate_or_replace')
+        text = html_unescape(to_text(body or b'', errors='surrogate_or_replace'))
         if not text.strip():
             return None
         try:
@@ -199,7 +210,7 @@ class OPNsenseClient:
     @staticmethod
     def _http_error(method, path, status, error):
         try:
-            text = to_text(error.read() or b'', errors='surrogate_or_replace')
+            text = html_unescape(to_text(error.read() or b'', errors='surrogate_or_replace'))
         except Exception:  # pylint: disable=broad-exception-caught
             text = ''
 
