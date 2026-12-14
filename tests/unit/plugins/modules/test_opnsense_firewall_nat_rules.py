@@ -13,6 +13,7 @@ from ansible.module_utils.testing import patch_module_args
 
 from ansible_collections.guismojames.opnsense.plugins.module_utils import opnsense
 from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_firewall_destination_nat_rule as dnat
+from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_firewall_one_to_one_nat_rule as one_to_one
 from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_firewall_source_nat_rule as snat
 
 CONNECTION = dict(uri='https://fw.example.com', api_key='key', api_secret='secret', validate_certs=True)
@@ -30,6 +31,16 @@ SPECS = {
             'description': '', 'interface': '', 'staticnatport': '0',
         },
         options={'interface': INTERFACES, 'ipprotocol': ['inet', 'inet6'], 'protocol': ['any', 'TCP', 'UDP'],
+                 'categories': []},
+        multi=('categories',), lower=(), descr='description',
+    ),
+    'one_to_one': dict(
+        defaults={
+            'enabled': '1', 'log': '0', 'interface': 'wan', 'type': 'binat', 'source_net': '', 'source_not': '0',
+            'destination_net': 'any', 'destination_not': '0', 'external': '', 'natreflection': '', 'categories': '',
+            'description': '',
+        },
+        options={'interface': INTERFACES + ['enc0'], 'type': ['binat', 'nat'], 'natreflection': ['', 'enable', 'disable'],
                  'categories': []},
         multi=('categories',), lower=(), descr='description',
     ),
@@ -80,6 +91,7 @@ class FakeRuleController:
         self.rules = {}
         self.calls = []
         self.bodies = {}
+        self.categories = {}  # Name -> UUID, served by firewall/category/searchItem.
 
     def add(self, **fields):
         rule = dict(self.spec['defaults'], sequence=str(100 * (len(self.rules) + 1)))
@@ -118,6 +130,9 @@ class FakeRuleController:
         return dict(result='saved', uuid=uuid)
 
     def __call__(self, url, method='GET', data=None, **kwargs):
+        if '/api/firewall/category/searchItem' in url:
+            rows = [dict(uuid=u, name=n) for n, u in self.categories.items()]
+            return FakeResponse(dict(rows=rows, total=len(rows)))
         path = url.split('/api/firewall/%s/' % self.name, 1)[1]
         action, dummy, arg = path.partition('/')
         body = json.loads(data) if data else None
@@ -261,3 +276,55 @@ def test_dnat_duplicate_description(dnat_api, capsys):
     assert result['failed'] is True
     assert len(result['uuids']) == 2
     assert 'destination NAT rules are described' in result['msg']
+
+
+# One-to-one NAT.
+
+@pytest.fixture
+def one_to_one_api(monkeypatch):
+    controller = FakeRuleController('one_to_one')
+    monkeypatch.setattr(opnsense, 'open_url', controller)
+    return controller
+
+
+def test_one_to_one_create_with_category_name(one_to_one_api, capsys):
+    one_to_one_api.categories['TMP-NAV'] = nav = str(uuidlib.uuid4())
+    result = run(capsys, one_to_one, description='NAV & <IPsec>', interface='enc0', source_net='10.20.0.0/24',
+                 external='192.0.2.0', categories=['TMP-NAV'])
+    assert result['changed'] is True
+    rule = result['rule']
+    assert rule['interface'] == 'enc0'
+    assert rule['type'] == 'binat'
+    assert rule['destination_net'] == 'any'
+    assert rule['categories'] == [nav]
+    assert rule['description'] == 'NAV & <IPsec>'
+
+    one_to_one_api.calls.clear()
+    result = run(capsys, one_to_one, description='NAV & <IPsec>', categories=[nav], external='192.0.2.0')
+    assert result['changed'] is False
+    assert not one_to_one_api.writes()
+
+
+def test_one_to_one_create_requires_fields(one_to_one_api, capsys):
+    result = run(capsys, one_to_one, description='x', interface='wan')
+    assert result['failed'] is True
+    assert 'set: source_net, external' in result['msg']
+    assert not one_to_one_api.writes()
+
+
+def test_one_to_one_unknown_category(one_to_one_api, capsys):
+    result = run(capsys, one_to_one, description='x', interface='wan', source_net='10.0.0.1', external='192.0.2.1',
+                 categories=['nope'])
+    assert result['failed'] is True
+    assert 'unknown firewall categories: nope' in result['msg']
+    assert not one_to_one_api.writes()
+
+
+def test_one_to_one_update_type(one_to_one_api, capsys):
+    uuid = one_to_one_api.add(description='site', source_net='10.0.0.1', external='192.0.2.1')
+    result = run(capsys, one_to_one, _ansible_diff=True, uuid=uuid, type='nat', nat_reflection='disable')
+    assert result['changed'] is True
+    assert result['diff']['before']['type'] == 'binat'
+    assert one_to_one_api.rules[uuid]['type'] == 'nat'
+    assert one_to_one_api.rules[uuid]['natreflection'] == 'disable'
+    assert ('POST', 'apply') in one_to_one_api.calls

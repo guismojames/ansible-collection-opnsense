@@ -16,6 +16,7 @@ manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API
 | `guismojames.opnsense.opnsense_firewall_filter_rule` | Manage firewall filter rules |
 | `guismojames.opnsense.opnsense_firewall_source_nat_rule` | Manage outbound (source) NAT rules |
 | `guismojames.opnsense.opnsense_firewall_destination_nat_rule` | Manage destination NAT rules (port forwards) |
+| `guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule` | Manage one-to-one NAT rules |
 
 All modules belong to the `guismojames.opnsense.opnsense` action group: set
 the connection options once with

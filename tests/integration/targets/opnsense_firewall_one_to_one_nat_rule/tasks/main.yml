@@ -1,0 +1,91 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab): creates and deletes a temporary
+# one-to-one NAT rule on wan. It maps documentation addresses only
+# (192.0.2.10 to 198.51.100.10, RFC 5737) and is created disabled, so it
+# cannot translate real traffic.
+- name: Firewall one-to-one NAT rule integration tests
+  block:
+    - name: Pick a unique rule description
+      ansible.builtin.set_fact:
+        rule_description: "ansible_test_{{ 99999999 | random }}"
+
+    - name: Create disabled (check mode)
+      guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        interface: wan
+        source_net: 192.0.2.10
+        external: 198.51.100.10
+      check_mode: true
+      register: create_check
+
+    - name: Create disabled
+      guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        interface: wan
+        source_net: 192.0.2.10
+        external: 198.51.100.10
+      register: create
+
+    - name: Create again (idempotence)
+      guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        interface: wan
+        source_net: 192.0.2.10
+        external: 198.51.100.10
+      register: create_again
+
+    - name: Enable as outbound NAT, found by UUID, and rename
+      guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule:
+        uuid: "{{ create.rule.uuid }}"
+        description: "{{ rule_description }} & update"
+        type: nat
+      register: update
+
+    - name: Check results
+      ansible.builtin.assert:
+        that:
+          - create_check is changed
+          - create is changed
+          - create.rule.uuid | length > 0
+          - create.rule.sequence > 0
+          - create.rule.enabled is false
+          - create.rule.type == 'binat'
+          - create.rule.external == '198.51.100.10'
+          - create_again is not changed
+          - update is changed
+          - update.rule.uuid == create.rule.uuid
+          - update.rule.enabled is true
+          - update.rule.type == 'nat'
+          - update.rule.description == rule_description ~ ' & update'
+
+    - name: Delete
+      guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule:
+        uuid: "{{ create.rule.uuid }}"
+        state: absent
+      register: delete
+
+    - name: Delete again (idempotence)
+      guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule:
+        description: "{{ rule_description }} & update"
+        state: absent
+      register: delete_again
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - delete is changed
+          - delete_again is not changed
+
+  always:
+    - name: Clean up
+      guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule:
+        description: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ rule_description }}"
+        - "{{ rule_description }} & update"
+      failed_when: false
