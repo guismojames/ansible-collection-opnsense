@@ -1,0 +1,7 @@
+---
+minor_changes:
+  - opnsense module utils - add the shared OPNsense REST API client used by the modules
+    (HTTP Basic authentication, TLS verification switch, helpers for the ``searchItem``, ``getItem``,
+    ``addItem``, ``setItem``, ``delItem`` and ``reconfigure`` endpoints, OPNsense validation messages in errors).
+  - opnsense doc fragment - add the shared connection options ``uri``, ``api_key``, ``api_secret``,
+    ``validate_certs`` and ``timeout``, with ``OPNSENSE_*`` environment variable fallbacks.
