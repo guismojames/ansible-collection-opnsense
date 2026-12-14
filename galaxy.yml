@@ -1,6 +1,6 @@
 ---
-# "changeme" is a placeholder namespace: replace it in every file at once.
-namespace: changeme
+# Namespace: if it changes, replace "guismojames" in every file at once.
+namespace: guismojames
 name: opnsense
 version: 0.1.0
 readme: README.md

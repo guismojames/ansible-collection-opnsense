@@ -5,7 +5,7 @@
 #   - tags: build and publish to Ansible Galaxy (manual trigger).
 #
 # Repository variables (Repository settings > Pipelines):
-#   GITHUB_MIRROR_URL  e.g. git@github.com:changeme/ansible-collection-opnsense.git
+#   GITHUB_MIRROR_URL  e.g. git@github.com:guismojames/ansible-collection-opnsense.git
 #   GALAXY_API_KEY     (secured) Ansible Galaxy API token
 # SSH key (Repository settings > Pipelines > SSH keys) with write access to the
 # GitHub mirror (deploy key), plus github.com in known hosts.

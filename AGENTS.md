@@ -5,13 +5,13 @@ Human contributors: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Project
 
-Ansible collection `changeme.opnsense`: modules and plugins that manage
+Ansible collection `guismojames.opnsense`: modules and plugins that manage
 OPNsense firewalls through the OPNsense REST API. Modules run on the
 controller (`python_requires: controller` in `tests/config.yml`).
 
-- `changeme` is a placeholder namespace: replace it everywhere at once
-  (`grep -rn changeme`), never partially.
-- Companion project: the `changeme/opnsense` Terraform/OpenTofu provider.
+- `guismojames` is the current namespace (personal GitHub account). If it
+  changes, replace it everywhere at once (`grep -rn guismojames`), never partially.
+- Companion project: the `guismojames/opnsense` Terraform/OpenTofu provider.
   Keep the `OPNSENSE_URI`, `OPNSENSE_API_KEY`, `OPNSENSE_API_SECRET`,
   `OPNSENSE_INSECURE` variables and the object naming consistent with it.
 
@@ -50,7 +50,7 @@ an `ansible_collections/<namespace>/<name>/` directory (the Makefile does it).
 
 - Module names: `opnsense_<area>_<object>` (for example
   `opnsense_firewall_alias`), mirroring the OPNsense API module/controller.
-  Reference them by FQCN (`changeme.opnsense.opnsense_firewall_alias`) in
+  Reference them by FQCN (`guismojames.opnsense.opnsense_firewall_alias`) in
   docs, examples and tests.
 - Every module has complete `DOCUMENTATION`, `EXAMPLES` and `RETURN` blocks
   that pass `ansible-test sanity` (validate-modules), supports `check_mode`

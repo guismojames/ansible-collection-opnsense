@@ -1,6 +1,6 @@
 ---
 edit_on_github:
-  repository: changeme/ansible-collection-opnsense
+  repository: guismojames/ansible-collection-opnsense
   branch: main
   path_prefix: ''
 

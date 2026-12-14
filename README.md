@@ -2,7 +2,7 @@
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/License-GPLv3+-blue.svg)](LICENSE)
 
-The `changeme.opnsense` collection provides Ansible modules and plugins to
+The `guismojames.opnsense` collection provides Ansible modules and plugins to
 manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API.
 
 > **Status: early development.** No module is available yet, and interfaces
@@ -24,7 +24,7 @@ HTTPS: nothing has to be installed on the firewall.
 From Ansible Galaxy (once published):
 
 ```shell
-ansible-galaxy collection install changeme.opnsense
+ansible-galaxy collection install guismojames.opnsense
 ```
 
 From source:
@@ -38,7 +38,7 @@ Or in a `requirements.yml`:
 ```yaml
 ---
 collections:
-  - name: changeme.opnsense
+  - name: guismojames.opnsense
 ```
 
 ## Authentication
@@ -85,7 +85,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full workflow.
 ## Repositories
 
 - Source of truth and contributions: <https://bitbucket.org/open/ansible-collection-opnsense>
-- Read-only mirror (CI matrix): `github.com/changeme/ansible-collection-opnsense`
+- Read-only mirror (CI matrix): `github.com/guismojames/ansible-collection-opnsense`
 
 ## Release notes
 
