@@ -1,0 +1,94 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab): creates and deletes a temporary rule.
+# The rule only matches documentation networks (192.0.2.0/24 and
+# 198.51.100.0/24, RFC 5737), so it cannot block real traffic.
+- name: Firewall filter rule integration tests
+  block:
+    - name: Pick a unique rule description
+      ansible.builtin.set_fact:
+        rule_description: "ansible_test_{{ 99999999 | random }}"
+
+    - name: Create disabled (check mode)
+      guismojames.opnsense.opnsense_firewall_filter_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        action: block
+        source_net: [192.0.2.0/24]
+        destination_net: [198.51.100.0/24]
+      check_mode: true
+      register: create_check
+
+    - name: Create disabled
+      guismojames.opnsense.opnsense_firewall_filter_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        action: block
+        source_net: [192.0.2.0/24]
+        destination_net: [198.51.100.0/24]
+      register: create
+
+    - name: Create again (idempotence)
+      guismojames.opnsense.opnsense_firewall_filter_rule:
+        description: "{{ rule_description }}"
+        enabled: false
+        action: block
+        source_net: [192.0.2.0/24]
+        destination_net: [198.51.100.0/24]
+      register: create_again
+
+    - name: Enable with ports, found by UUID, and rename
+      guismojames.opnsense.opnsense_firewall_filter_rule:
+        uuid: "{{ create.rule.uuid }}"
+        description: "{{ rule_description }} & update"
+        protocol: TCP
+        destination_port: "443"
+        log: true
+      register: update
+
+    - name: Check results
+      ansible.builtin.assert:
+        that:
+          - create_check is changed
+          - create is changed
+          - create.rule.uuid | length > 0
+          - create.rule.sequence > 0
+          - create.rule.enabled is false
+          - create.rule.interface == []
+          - create.rule.source_net == ['192.0.2.0/24']
+          - create_again is not changed
+          - update is changed
+          - update.rule.uuid == create.rule.uuid
+          - update.rule.enabled is true
+          - update.rule.action == 'block'
+          - update.rule.protocol == 'TCP'
+          - update.rule.destination_port == '443'
+          - update.rule.description == rule_description ~ ' & update'
+
+    - name: Delete
+      guismojames.opnsense.opnsense_firewall_filter_rule:
+        description: "{{ rule_description }} & update"
+        state: absent
+      register: delete
+
+    - name: Delete again (idempotence)
+      guismojames.opnsense.opnsense_firewall_filter_rule:
+        description: "{{ rule_description }} & update"
+        state: absent
+      register: delete_again
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - delete is changed
+          - delete_again is not changed
+
+  always:
+    - name: Clean up
+      guismojames.opnsense.opnsense_firewall_filter_rule:
+        description: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ rule_description }}"
+        - "{{ rule_description }} & update"
+      failed_when: false

@@ -12,6 +12,7 @@ manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API
 | Module | Description |
 |---|---|
 | `guismojames.opnsense.opnsense_firewall_alias` | Manage firewall aliases |
+| `guismojames.opnsense.opnsense_firewall_filter_rule` | Manage firewall filter rules |
 
 All modules belong to the `guismojames.opnsense.opnsense` action group: set
 the connection options once with

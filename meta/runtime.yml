@@ -7,3 +7,4 @@ action_groups:
   #       uri: https://opnsense.example.com
   opnsense:
     - opnsense_firewall_alias
+    - opnsense_firewall_filter_rule
