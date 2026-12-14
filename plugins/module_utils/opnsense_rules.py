@@ -17,6 +17,7 @@ from ansible_collections.guismojames.opnsense.plugins.module_utils.opnsense impo
     client_from_module,
     fail_from_error,
     opnsense_argument_spec,
+    resolve_categories,
     selected_keys,
 )
 
@@ -199,6 +200,11 @@ def run_rule_module(module, controller, fields, label, description_field='descri
                     uuids=matches, **result
                 )
             current = api.get(matches[0]) if matches else None
+
+        if module.params.get('categories'):
+            module.params['categories'], unknown = resolve_categories(api.client, module.params['categories'])
+            if unknown:
+                module.fail_json(msg='unknown firewall categories: %s' % ', '.join(unknown), **result)
 
         if module.params['state'] == 'absent':
             if current:

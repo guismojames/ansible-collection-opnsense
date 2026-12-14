@@ -120,7 +120,8 @@ options:
     type: bool
   categories:
     description:
-      - UUIDs of the firewall categories of the rule. When not set, the current categories are kept.
+      - Firewall categories of the rule, by name or UUID. When not set, the current categories are kept.
+      - The module fails if a named category does not exist.
     type: list
     elements: str
 """

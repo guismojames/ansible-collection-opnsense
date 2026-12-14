@@ -76,7 +76,8 @@ options:
     choices: [IPv4, IPv6]
   categories:
     description:
-      - UUIDs of the firewall categories of the alias. When not set, the current categories are kept.
+      - Firewall categories of the alias, by name or UUID. When not set, the current categories are kept.
+      - The module fails if a named category does not exist.
     type: list
     elements: str
   reconfigure:
@@ -142,6 +143,7 @@ from ansible_collections.guismojames.opnsense.plugins.module_utils.opnsense impo
     client_from_module,
     fail_from_error,
     opnsense_argument_spec,
+    resolve_categories,
     selected_keys,
 )
 
@@ -233,6 +235,11 @@ def main():
     result = dict(changed=False, alias={})
 
     try:
+        if module.params['categories']:
+            module.params['categories'], unknown = resolve_categories(client, module.params['categories'])
+            if unknown:
+                module.fail_json(msg='unknown firewall categories: %s' % ', '.join(unknown), **result)
+
         current = find_alias(client, name)
 
         if module.params['state'] == 'absent':

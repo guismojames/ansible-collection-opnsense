@@ -1,0 +1,98 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab): creates a temporary category, uses it by
+# name on a disabled alias, renames it, then deletes both.
+- name: Firewall category integration tests
+  block:
+    - name: Pick unique names
+      ansible.builtin.set_fact:
+        category_name: "ansible_test_{{ 99999999 | random }}"
+        alias_name: "ansible_test_{{ 99999999 | random }}"
+
+    - name: Create (check mode)
+      guismojames.opnsense.opnsense_firewall_category:
+        name: "{{ category_name }}"
+        color: 1f77b4
+      check_mode: true
+      register: create_check
+
+    - name: Create
+      guismojames.opnsense.opnsense_firewall_category:
+        name: "{{ category_name }}"
+        color: 1f77b4
+      register: create
+
+    - name: Create again (idempotence)
+      guismojames.opnsense.opnsense_firewall_category:
+        name: "{{ category_name }}"
+        color: 1f77b4
+      register: create_again
+
+    - name: Use the category by name on a disabled alias
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        type: host
+        content: [192.0.2.10]
+        enabled: false
+        categories: ["{{ category_name }}"]
+      register: alias
+
+    - name: Rename and remove the color
+      guismojames.opnsense.opnsense_firewall_category:
+        name: "{{ category_name }}"
+        new_name: "{{ category_name }}_v2"
+        color: ""
+      register: rename
+
+    - name: Check results
+      ansible.builtin.assert:
+        that:
+          - create_check is changed
+          - create is changed
+          - create.category.uuid | length > 0
+          - create.category.color == '1f77b4'
+          - create_again is not changed
+          - alias.alias.categories == [create.category.uuid]
+          - rename is changed
+          - rename.category.uuid == create.category.uuid
+          - rename.category.name == category_name ~ '_v2'
+          - rename.category.color == ''
+
+    - name: Delete the alias
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        state: absent
+
+    - name: Delete
+      guismojames.opnsense.opnsense_firewall_category:
+        name: "{{ category_name }}_v2"
+        state: absent
+      register: delete
+
+    - name: Delete again (idempotence)
+      guismojames.opnsense.opnsense_firewall_category:
+        name: "{{ category_name }}_v2"
+        state: absent
+      register: delete_again
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - delete is changed
+          - delete_again is not changed
+
+  always:
+    - name: Clean up the alias
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the category
+      guismojames.opnsense.opnsense_firewall_category:
+        name: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ category_name }}"
+        - "{{ category_name }}_v2"
+      failed_when: false

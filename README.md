@@ -12,6 +12,7 @@ manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API
 | Module | Description |
 |---|---|
 | `guismojames.opnsense.opnsense_firewall_alias` | Manage firewall aliases |
+| `guismojames.opnsense.opnsense_firewall_category` | Manage firewall categories |
 | `guismojames.opnsense.opnsense_firewall_filter_rule` | Manage firewall filter rules |
 | `guismojames.opnsense.opnsense_firewall_source_nat_rule` | Manage outbound (source) NAT rules |
 | `guismojames.opnsense.opnsense_firewall_destination_nat_rule` | Manage destination NAT rules (port forwards) |

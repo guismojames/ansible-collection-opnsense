@@ -312,6 +312,31 @@ class OPNsenseClient:
             )
 
 
+UUID_PATTERN = re.compile(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')
+
+CATEGORY_SEARCH = 'firewall/category/searchItem'
+
+
+def find_categories(client):
+    """Return the firewall categories as a ``{name: uuid}`` dict."""
+    return dict((row['name'], row['uuid']) for row in client.search_items(CATEGORY_SEARCH)
+                if row.get('uuid') and row.get('name'))
+
+
+def resolve_categories(client, values):
+    """Translate category names to UUIDs, keeping UUIDs as they are.
+
+    Return ``(uuids, unknown)``: the sorted, unique UUIDs and the names no category has.
+    """
+    if not values:
+        return [], []
+    names = [v for v in values if not UUID_PATTERN.match(v)]
+    by_name = find_categories(client) if names else {}
+    uuids = set(v for v in values if UUID_PATTERN.match(v))
+    uuids.update(by_name[n] for n in names if n in by_name)
+    return sorted(uuids), sorted(set(n for n in names if n not in by_name))
+
+
 def opnsense_argument_spec():
     """Return a new copy of the connection options shared by every module
     (documented by the ``guismojames.opnsense.opnsense`` doc fragment)."""
