@@ -39,7 +39,7 @@ make changelog-lint    # antsibull-changelog lint
 make sanity            # ansible-test sanity (copies the tree to $TMPDIR or /tmp, outside the repo)
 make units             # ansible-test units
 make build             # ansible-galaxy collection build into .tmp/dist
-make integration       # REAL firewall changes: ask the user first
+make integration-lab   # REAL firewall changes (OPNSENSE_* env): ask the user first
 ```
 
 Without Docker, append `ANSIBLE_TEST_OPTS="--venv --requirements --python 3.13"`.

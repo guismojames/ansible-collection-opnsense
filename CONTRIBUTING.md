@@ -55,8 +55,15 @@ them at a production instance.
 export OPNSENSE_URI=https://opnsense-lab.example.com
 export OPNSENSE_API_KEY=...
 export OPNSENSE_API_SECRET=...
-make integration ANSIBLE_TEST_OPTS="--venv --python 3.13"
+export OPNSENSE_INSECURE=true   # only for a self-signed certificate
+make integration-lab                                  # every target
+make integration-lab TARGETS=opnsense_firewall_alias  # some targets
 ```
+
+`make integration-lab` runs each target of `tests/integration/targets/`
+with `ansible-playbook`, which inherits the `OPNSENSE_*` variables. Plain
+`ansible-test integration` (`make integration`) filters the environment and
+would not see them.
 
 ## Repository constraints
 

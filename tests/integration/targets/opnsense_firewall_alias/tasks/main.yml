@@ -1,10 +1,8 @@
 ---
 # Runs against the REAL OPNsense instance of the OPNSENSE_* environment
-# variables (make integration): creates and deletes a temporary alias.
+# variables (make integration-lab): creates and deletes a temporary alias.
+# The modules read the connection, OPNSENSE_INSECURE included, from them.
 - name: Firewall alias integration tests
-  module_defaults:
-    group/guismojames.opnsense.opnsense:
-      validate_certs: "{{ lookup('ansible.builtin.env', 'OPNSENSE_INSECURE') | default('false', true) | bool | ternary(false, true) }}"
   block:
     - name: Pick a unique alias name
       ansible.builtin.set_fact:

@@ -14,10 +14,10 @@ COLL_DIR  := $(TEST_ROOT)/ansible_collections/$(NAMESPACE)/$(NAME)
 # Use "--docker default" (recommended) or e.g. "--venv --requirements --python 3.13".
 ANSIBLE_TEST_OPTS ?= --docker default
 
-.PHONY: help sync sanity units integration lint changelog-lint changelog build clean
+.PHONY: help sync sanity units integration integration-lab lint changelog-lint changelog build clean
 
 help:
-	@echo "make sanity | units | integration | lint | changelog-lint | build | clean"
+	@echo "make sanity | units | integration | integration-lab | lint | changelog-lint | build | clean"
 
 sync:
 	rm -rf $(COLL_DIR)
@@ -30,9 +30,24 @@ sanity: sync
 units: sync
 	cd $(COLL_DIR) && ansible-test units $(ANSIBLE_TEST_OPTS) -v
 
-# Integration tests talk to a REAL OPNsense instance (OPNSENSE_* variables).
+# Integration tests talk to a REAL OPNsense instance. ansible-test filters
+# the environment: the OPNSENSE_* variables do not reach the modules, so this
+# target needs a tests/integration/integration_config.yml (not provided).
 integration: sync
 	cd $(COLL_DIR) && ansible-test integration $(ANSIBLE_TEST_OPTS) -v
+
+# Same integration targets, run with ansible-playbook against the REAL
+# OPNsense instance of the OPNSENSE_* environment variables, which are
+# inherited (no credential file). Choose targets with TARGETS="a b".
+TARGETS ?= $(notdir $(wildcard tests/integration/targets/opnsense_*))
+
+integration-lab: sync
+	@test -n "$(TARGETS)" || { echo "no integration target"; exit 1; }
+	@for t in $(TARGETS); do \
+	  echo "=== $$t"; \
+	  ANSIBLE_COLLECTIONS_PATH=$(TEST_ROOT) ANSIBLE_COLLECTIONS_SCAN_SYS_PATH=false \
+	    ansible-playbook -i localhost, $(COLL_DIR)/tests/integration/lab.yml -e target=$$t || exit 1; \
+	done
 
 lint:
 	yamllint .

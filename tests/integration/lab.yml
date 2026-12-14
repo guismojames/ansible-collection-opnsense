@@ -1,0 +1,32 @@
+---
+# Runs ONE integration target with ansible-playbook against the real OPNsense
+# instance of the OPNSENSE_* environment variables: see "make integration-lab".
+# Unlike "ansible-test integration", ansible-playbook keeps the environment,
+# so the credentials never need to be written to a file.
+- name: Integration target against the lab firewall
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    ansible_python_interpreter: "{{ ansible_playbook_python }}"
+  tasks:
+    - name: Check the target name
+      ansible.builtin.assert:
+        that:
+          - target is defined
+        fail_msg: Pass the integration target with -e target=<name>
+        quiet: true
+
+    - name: Check the connection variables
+      ansible.builtin.assert:
+        that:
+          - lookup('ansible.builtin.env', item) | length > 0
+        fail_msg: "{{ item }} is not set"
+        quiet: true
+      loop:
+        - OPNSENSE_URI
+        - OPNSENSE_API_KEY
+        - OPNSENSE_API_SECRET
+
+    - name: Run the integration target
+      ansible.builtin.include_tasks: targets/{{ target }}/tasks/main.yml
