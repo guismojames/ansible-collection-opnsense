@@ -1,2 +1,9 @@
 ---
 requires_ansible: '>=2.19.0'
+action_groups:
+  # Set the connection options once for all modules:
+  #   module_defaults:
+  #     group/guismojames.opnsense.opnsense:
+  #       uri: https://opnsense.example.com
+  opnsense:
+    - opnsense_firewall_alias

@@ -5,8 +5,17 @@
 The `guismojames.opnsense` collection provides Ansible modules and plugins to
 manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API.
 
-> **Status: early development.** No module is available yet, and interfaces
-> may change before `1.0.0`.
+> **Status: early development.** Interfaces may change before `1.0.0`.
+
+## Modules
+
+| Module | Description |
+|---|---|
+| `guismojames.opnsense.opnsense_firewall_alias` | Manage firewall aliases |
+
+All modules belong to the `guismojames.opnsense.opnsense` action group: set
+the connection options once with
+`module_defaults: {group/guismojames.opnsense.opnsense: {...}}`.
 
 ## Requirements
 

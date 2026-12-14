@@ -1,0 +1,82 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration): creates and deletes a temporary alias.
+- name: Firewall alias integration tests
+  module_defaults:
+    group/guismojames.opnsense.opnsense:
+      validate_certs: "{{ lookup('ansible.builtin.env', 'OPNSENSE_INSECURE') | default('false', true) | bool | ternary(false, true) }}"
+  block:
+    - name: Pick a unique alias name
+      ansible.builtin.set_fact:
+        alias_name: "ansible_test_{{ 99999999 | random }}"
+
+    - name: Create (check mode)
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        type: host
+        content: [192.0.2.10, 192.0.2.11]
+        description: Ansible integration test & co
+      check_mode: true
+      register: create_check
+
+    - name: Create
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        type: host
+        content: [192.0.2.10, 192.0.2.11]
+        description: Ansible integration test & co
+      register: create
+
+    - name: Create again (idempotence)
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        type: host
+        content: [192.0.2.11, 192.0.2.10]
+        description: Ansible integration test & co
+      register: create_again
+
+    - name: Update content only
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        content: [192.0.2.12]
+        enabled: false
+      register: update
+
+    - name: Check results
+      ansible.builtin.assert:
+        that:
+          - create_check is changed
+          - create is changed
+          - create.alias.uuid | length > 0
+          - create.alias.content == ['192.0.2.10', '192.0.2.11']
+          - create.alias.description == 'Ansible integration test & co'
+          - create_again is not changed
+          - update is changed
+          - update.alias.content == ['192.0.2.12']
+          - update.alias.enabled is false
+          - update.alias.description == 'Ansible integration test & co'
+
+    - name: Delete
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        state: absent
+      register: delete
+
+    - name: Delete again (idempotence)
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        state: absent
+      register: delete_again
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - delete is changed
+          - delete_again is not changed
+
+  always:
+    - name: Clean up
+      guismojames.opnsense.opnsense_firewall_alias:
+        name: "{{ alias_name }}"
+        state: absent
+      failed_when: false
