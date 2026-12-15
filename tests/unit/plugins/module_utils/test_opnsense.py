@@ -207,6 +207,24 @@ def test_reconfigure(api, client):
         client.reconfigure('firewall/alias/reconfigure')
 
 
+@pytest.mark.parametrize('status, enabled, fails', [
+    ('ok', True, False),
+    ('failed', False, False),
+    ('failed', True, True),
+])
+def test_reconfigure_service(api, client, status, enabled, fails):
+    """A failed reconfigure of a disabled service (IPsec) is not an error."""
+    answers = [(200, json.dumps(dict(status=status, status_msg='Service "ipsec" failed to stop.')))]
+    if status != 'ok':
+        answers.append((200, json.dumps(dict(enabled=enabled))))
+    api(*answers)
+    if fails:
+        with pytest.raises(OPNsenseError, match='failed to stop'):
+            client.reconfigure('ipsec/service/reconfigure', enabled_path='ipsec/connections/isEnabled')
+    else:
+        client.reconfigure('ipsec/service/reconfigure', enabled_path='ipsec/connections/isEnabled')
+
+
 def test_selected_keys():
     options = {
         'host': {'value': 'Host(s)', 'selected': 1},
@@ -216,6 +234,9 @@ def test_selected_keys():
     }
     assert selected_keys(options) == ['host', 'port', 'url']
     assert selected_keys([]) == []
+    # PHP encodes keys "0", "1", "2" as a JSON array.
+    assert selected_keys([{'value': 'IKEv1+IKEv2', 'selected': 0}, {'value': 'IKEv1', 'selected': 0},
+                          {'value': 'IKEv2', 'selected': 1}]) == ['2']
     with pytest.raises(OPNsenseError):
         selected_keys('x')
 

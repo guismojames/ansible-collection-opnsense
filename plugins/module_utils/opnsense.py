@@ -132,8 +132,11 @@ def selected_keys(options):
     (``{"key": {"value": "Label", "selected": 1}, ...}``)."""
     if _is_empty(options):
         return []
+    if isinstance(options, list):
+        # PHP encodes keys "0", "1"... as a JSON array: the keys are the indexes.
+        options = dict((str(i), option) for i, option in enumerate(options))
     if not isinstance(options, dict):
-        raise OPNsenseError('Option list: expected a JSON object, got %r' % (options,))
+        raise OPNsenseError('Option list: expected a JSON object or array, got %r' % (options,))
     keys = []
     for key, option in options.items():
         selected = option.get('selected') if isinstance(option, dict) else None
@@ -301,15 +304,29 @@ class OPNsenseClient:
             status=200, method='POST', path=full,
         )
 
-    def reconfigure(self, path):
-        """Apply the saved configuration of a service, for example ``firewall/alias/reconfigure``."""
+    def reconfigure(self, path, enabled_path=None):
+        """Apply the saved configuration of a service, for example ``firewall/alias/reconfigure``.
+
+        For a service that can be disabled, such as IPsec, ``enabled_path`` returns
+        ``{"enabled": ...}``: while the service is disabled, OPNsense generates its
+        configuration but reports "failed" (stopping the stopped service fails),
+        which is then not an error.
+        """
         response = self.post(path) or {}
         status = to_text(response.get('status', ''))
-        if status.strip().lower() != 'ok':
-            raise OPNsenseError(
-                'OPNsense API POST %s: reconfigure returned status %r' % (path, status),
-                status=200, method='POST', path=path,
-            )
+        if status.strip().lower() == 'ok':
+            return
+        if enabled_path:
+            try:
+                enabled = (self.get(enabled_path) or {}).get('enabled', True)
+            except OPNsenseError:
+                enabled = True
+            if not enabled:
+                return
+        msg = 'OPNsense API POST %s: reconfigure returned status %r' % (path, status)
+        if response.get('status_msg'):
+            msg += ' (%s)' % to_text(response['status_msg'])
+        raise OPNsenseError(msg, status=200, method='POST', path=path)
 
 
 UUID_PATTERN = re.compile(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$')

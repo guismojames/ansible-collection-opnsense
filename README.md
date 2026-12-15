@@ -17,6 +17,11 @@ manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API
 | `guismojames.opnsense.opnsense_firewall_source_nat_rule` | Manage outbound (source) NAT rules |
 | `guismojames.opnsense.opnsense_firewall_destination_nat_rule` | Manage destination NAT rules (port forwards) |
 | `guismojames.opnsense.opnsense_firewall_one_to_one_nat_rule` | Manage one-to-one NAT rules |
+| `guismojames.opnsense.opnsense_ipsec_connection` | Manage IPsec connections, IKE phase 1 |
+| `guismojames.opnsense.opnsense_ipsec_connection_local` | Manage the local authentications of IPsec connections |
+| `guismojames.opnsense.opnsense_ipsec_connection_remote` | Manage the remote authentications of IPsec connections |
+| `guismojames.opnsense.opnsense_ipsec_connection_child` | Manage the children of IPsec connections, ESP phase 2 |
+| `guismojames.opnsense.opnsense_ipsec_pre_shared_key` | Manage IPsec pre-shared keys |
 
 All modules belong to the `guismojames.opnsense.opnsense` action group: set
 the connection options once with

@@ -1,0 +1,175 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab): creates and deletes a temporary IPsec
+# connection, with its local and remote authentications, a child and a
+# pre-shared key. The connection is created disabled (strongSwan does not
+# load it), towards a documentation address (192.0.2.1, RFC 5737), with a
+# child between documentation networks and example.invalid identities: it
+# cannot establish a tunnel. Applying reloads strongSwan, which keeps the
+# established tunnels.
+- name: IPsec integration tests
+  block:
+    - name: Pick unique names
+      ansible.builtin.set_fact:
+        ipsec_name: "ansible_test_{{ 99999999 | random }}"
+
+    - name: Pre-shared key
+      guismojames.opnsense.opnsense_ipsec_pre_shared_key:
+        identity: hub.example.invalid
+        remote_identity: "{{ ipsec_name }}.example.invalid"
+        key: "{{ lookup('ansible.builtin.password', '/dev/null', length=32, chars=['ascii_letters', 'digits']) }}"
+        description: "{{ ipsec_name }}"
+      register: key
+
+    - name: Pre-shared key again, key unchanged (idempotence)
+      guismojames.opnsense.opnsense_ipsec_pre_shared_key:
+        identity: hub.example.invalid
+        remote_identity: "{{ ipsec_name }}.example.invalid"
+        description: "{{ ipsec_name }}"
+      register: key_again
+
+    - name: Create the connection disabled (check mode)
+      guismojames.opnsense.opnsense_ipsec_connection:
+        description: "{{ ipsec_name }}"
+        enabled: false
+        ike_version: ikev2
+        proposals: [aes256gcm16-sha256-modp2048]
+        remote_addresses: [192.0.2.1]
+      check_mode: true
+      register: conn_check
+
+    - name: Create the connection disabled
+      guismojames.opnsense.opnsense_ipsec_connection:
+        description: "{{ ipsec_name }}"
+        enabled: false
+        ike_version: ikev2
+        proposals: [aes256gcm16-sha256-modp2048]
+        remote_addresses: [192.0.2.1]
+      register: conn
+
+    - name: Create the connection again (idempotence)
+      guismojames.opnsense.opnsense_ipsec_connection:
+        description: "{{ ipsec_name }}"
+        enabled: false
+        ike_version: ikev2
+        proposals: [aes256gcm16-sha256-modp2048]
+        remote_addresses: [192.0.2.1]
+      register: conn_again
+
+    - name: Local authentication, connection by description
+      guismojames.opnsense.opnsense_ipsec_connection_local:
+        connection: "{{ ipsec_name }}"
+        identity: hub.example.invalid
+      register: local
+
+    - name: Remote authentication
+      guismojames.opnsense.opnsense_ipsec_connection_remote:
+        connection: "{{ conn.connection.uuid }}"
+        identity: "{{ ipsec_name }}.example.invalid"
+      register: remote
+
+    - name: Remote authentication again (idempotence)
+      guismojames.opnsense.opnsense_ipsec_connection_remote:
+        connection: "{{ ipsec_name }}"
+        identity: "{{ ipsec_name }}.example.invalid"
+      register: remote_again
+
+    - name: Child between documentation networks
+      guismojames.opnsense.opnsense_ipsec_connection_child:
+        connection: "{{ ipsec_name }}"
+        description: "{{ ipsec_name }}"
+        local_networks: [198.51.100.0/24]
+        remote_networks: [203.0.113.0/24]
+        esp_proposals: [aes256gcm16-modp2048]
+      register: child
+
+    - name: Child again (idempotence)
+      guismojames.opnsense.opnsense_ipsec_connection_child:
+        connection: "{{ ipsec_name }}"
+        description: "{{ ipsec_name }}"
+        local_networks: [198.51.100.0/24]
+        remote_networks: [203.0.113.0/24]
+        esp_proposals: [aes256gcm16-modp2048]
+      register: child_again
+
+    - name: Update the connection
+      guismojames.opnsense.opnsense_ipsec_connection:
+        uuid: "{{ conn.connection.uuid }}"
+        rekey_time: 28800
+        dpd_delay: 10
+      register: conn_update
+
+    - name: Update the child
+      guismojames.opnsense.opnsense_ipsec_connection_child:
+        uuid: "{{ child.child.uuid }}"
+        start_action: trap
+      register: child_update
+
+    - name: Check results
+      ansible.builtin.assert:
+        that:
+          - key is changed
+          - key.pre_shared_key.key == '********'
+          - key_again is not changed
+          - conn_check is changed
+          - conn is changed
+          - conn.connection.uuid | length > 0
+          - conn.connection.enabled is false
+          - conn.connection.ike_version == 'ikev2'
+          - conn.connection.remote_addresses == ['192.0.2.1']
+          - conn.connection.rekey_time is none
+          - conn_again is not changed
+          - local is changed
+          - local.local.connection == conn.connection.uuid
+          - local.local.auth == 'psk'
+          - remote is changed
+          - remote_again is not changed
+          - child is changed
+          - child.child.connection == conn.connection.uuid
+          - child.child.local_networks == ['198.51.100.0/24']
+          - child.child.rekey_time == 3600
+          - child_again is not changed
+          - conn_update is changed
+          - conn_update.connection.rekey_time == 28800
+          - child_update is changed
+          - child_update.child.start_action == 'trap'
+
+    - name: Delete the connection (and its authentications and child)
+      guismojames.opnsense.opnsense_ipsec_connection:
+        uuid: "{{ conn.connection.uuid }}"
+        state: absent
+      register: delete
+
+    - name: Child is gone with its connection
+      guismojames.opnsense.opnsense_ipsec_connection_child:
+        uuid: "{{ child.child.uuid }}"
+        state: absent
+      register: child_delete
+
+    - name: Delete the pre-shared key
+      guismojames.opnsense.opnsense_ipsec_pre_shared_key:
+        identity: hub.example.invalid
+        remote_identity: "{{ ipsec_name }}.example.invalid"
+        state: absent
+      register: key_delete
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - delete is changed
+          - child_delete is not changed
+          - key_delete is changed
+
+  always:
+    - name: Clean up the connection
+      guismojames.opnsense.opnsense_ipsec_connection:
+        description: "{{ ipsec_name }}"
+        state: absent
+      failed_when: false
+
+    - name: Clean up the pre-shared key
+      guismojames.opnsense.opnsense_ipsec_pre_shared_key:
+        identity: hub.example.invalid
+        remote_identity: "{{ ipsec_name }}.example.invalid"
+        state: absent
+      failed_when: false

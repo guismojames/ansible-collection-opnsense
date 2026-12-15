@@ -12,3 +12,8 @@ action_groups:
     - opnsense_firewall_filter_rule
     - opnsense_firewall_one_to_one_nat_rule
     - opnsense_firewall_source_nat_rule
+    - opnsense_ipsec_connection
+    - opnsense_ipsec_connection_child
+    - opnsense_ipsec_connection_local
+    - opnsense_ipsec_connection_remote
+    - opnsense_ipsec_pre_shared_key

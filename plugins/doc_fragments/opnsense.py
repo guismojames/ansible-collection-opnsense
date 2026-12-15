@@ -78,3 +78,29 @@ notes:
   - Identify rules by O(uuid) when their description may change or is not unique.
   - Only the documented options are managed. Other rule options keep the value set in the web interface.
 """
+
+    # Options shared by the IPsec modules (see module_utils/opnsense_ipsec.py).
+    IPSEC = r"""
+options:
+  uuid:
+    description:
+      - UUID of the object. When set, it identifies the object, whose other identifying options can then change.
+      - The object must exist; omit O(uuid) to create one.
+    type: str
+  state:
+    description:
+      - V(present) creates or updates the object, V(absent) deletes it.
+    type: str
+    choices: [present, absent]
+    default: present
+  reconfigure:
+    description:
+      - Apply the change (C(ipsec/service/reconfigure)) when something changed. strongSwan reloads its
+        configuration and keeps the established tunnels.
+      - Set to V(false) when changing many objects, and apply once at the end.
+    type: bool
+    default: true
+notes:
+  - Only the documented options are managed. Other options keep the value set in the web interface.
+  - Enabling the IPsec service itself is not managed.
+"""
