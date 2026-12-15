@@ -17,5 +17,7 @@ action_groups:
     - opnsense_ipsec_connection_local
     - opnsense_ipsec_connection_remote
     - opnsense_ipsec_pre_shared_key
+    - opnsense_netsnmp_general
+    - opnsense_netsnmp_user
     - opnsense_routes_static_route
     - opnsense_routing_gateway

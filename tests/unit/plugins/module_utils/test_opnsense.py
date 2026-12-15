@@ -225,6 +225,27 @@ def test_reconfigure_service(api, client, status, enabled, fails):
         client.reconfigure('ipsec/service/reconfigure', enabled_path='ipsec/connections/isEnabled')
 
 
+@pytest.mark.parametrize('status, fails', [('disabled', False), ('stopped', True), ('running', True)])
+def test_reconfigure_service_status(api, client, status, fails):
+    """A service controller tells a disabled service by its status."""
+    api((200, '{"status": "failed"}'), (200, json.dumps(dict(status=status))))
+    if fails:
+        with pytest.raises(OPNsenseError, match='failed'):
+            client.reconfigure('netsnmp/service/reconfigure', enabled_path='netsnmp/service/status')
+    else:
+        client.reconfigure('netsnmp/service/reconfigure', enabled_path='netsnmp/service/status')
+
+
+def test_settings(api, client):
+    fake = api((200, '{"general": {"syslocation": "a &amp; b"}}'), (200, '{"result": "saved"}'),
+               (200, '{"result": "failed", "validations": {"general.listen": "Invalid"}}'))
+    assert client.get_settings('netsnmp/general/get') == {'syslocation': 'a & b'}
+    client.set_settings('netsnmp/general/set', 'general', {'syslocation': 'x'})
+    assert json.loads(fake.last['data']) == {'general': {'syslocation': 'x'}}
+    with pytest.raises(OPNsenseError, match='Invalid'):
+        client.set_settings('netsnmp/general/set', 'general', {})
+
+
 def test_selected_keys():
     options = {
         'host': {'value': 'Host(s)', 'selected': 1},

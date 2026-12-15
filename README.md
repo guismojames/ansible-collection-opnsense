@@ -24,6 +24,8 @@ manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API
 | `guismojames.opnsense.opnsense_ipsec_pre_shared_key` | Manage IPsec pre-shared keys |
 | `guismojames.opnsense.opnsense_routes_static_route` | Manage static routes |
 | `guismojames.opnsense.opnsense_routing_gateway` | Manage gateways |
+| `guismojames.opnsense.opnsense_netsnmp_general` | Manage the Net-SNMP settings (plugin `os-net-snmp`) |
+| `guismojames.opnsense.opnsense_netsnmp_user` | Manage the Net-SNMP SNMPv3 users (plugin `os-net-snmp`) |
 
 All modules belong to the `guismojames.opnsense.opnsense` action group: set
 the connection options once with

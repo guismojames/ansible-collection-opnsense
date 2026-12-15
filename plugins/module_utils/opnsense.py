@@ -286,6 +286,20 @@ class OPNsenseClient:
             )
         return response['uuid']
 
+    def get_settings(self, path):
+        """Return the settings object of a controller without items (``netsnmp/general/get``), unwrapped."""
+        response = self.get(path)
+        if not isinstance(response, dict) or len(response) != 1:
+            raise OPNsenseError(
+                'OPNsense API GET %s: expected a single-key object, got %s' % (path, _truncate(repr(response))),
+                status=200, method='GET', path=path,
+            )
+        return next(iter(response.values()))
+
+    def set_settings(self, path, key, settings):
+        """Save the settings object of a controller, sent as ``{key: settings}``; other fields keep their value."""
+        self._save(path, key, settings)
+
     def set_item(self, path, key, uuid, item):
         """Update the object with this UUID, sent as ``{key: item}``."""
         self._save(_with_uuid(path, uuid), key, item)
@@ -307,9 +321,11 @@ class OPNsenseClient:
     def reconfigure(self, path, enabled_path=None):
         """Apply the saved configuration of a service, for example ``firewall/alias/reconfigure``.
 
-        For a service that can be disabled, such as IPsec, ``enabled_path`` returns
-        ``{"enabled": ...}``: while the service is disabled, OPNsense generates its
-        configuration but reports "failed" (stopping the stopped service fails),
+        For a service that can be disabled, such as IPsec, ``enabled_path`` tells whether
+        it is enabled: it returns ``{"enabled": ...}`` (``ipsec/connections/isEnabled``) or
+        the ``{"status": "disabled"|"running"|...}`` of a service controller
+        (``netsnmp/service/status``). While the service is disabled, OPNsense generates
+        its configuration but reports "failed" (stopping the stopped service fails),
         which is then not an error.
         """
         response = self.post(path) or {}
@@ -318,10 +334,10 @@ class OPNsenseClient:
             return
         if enabled_path:
             try:
-                enabled = (self.get(enabled_path) or {}).get('enabled', True)
+                state = self.get(enabled_path) or {}
             except OPNsenseError:
-                enabled = True
-            if not enabled:
+                state = {}
+            if state.get('enabled', True) is False or state.get('status') == 'disabled':
                 return
         msg = 'OPNsense API POST %s: reconfigure returned status %r' % (path, status)
         if response.get('status_msg'):

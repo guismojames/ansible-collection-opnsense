@@ -1,0 +1,102 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab); the os-net-snmp plugin must be installed.
+# Only the system location is changed, then restored; the other settings
+# (service, listen addresses, community) are not managed. The SNMPv3 user
+# ansible_test_<random> stays disabled, so snmpd does not load it. Each
+# change restarts snmpd: SNMP does not answer for a moment.
+- name: Net-SNMP integration tests
+  block:
+    - name: Read the current settings
+      guismojames.opnsense.opnsense_netsnmp_general:
+      register: snmp_before
+
+    - name: Pick unique names and secrets
+      ansible.builtin.set_fact:
+        snmp_name: "ansible_test_{{ 99999999 | random }}"
+        snmp_password: "Pw-{{ lookup('ansible.builtin.password', '/dev/null', length=16, chars=['ascii_letters', 'digits']) }}"
+        snmp_original_location: "{{ snmp_before.settings.location }}"
+
+    - name: Change the location (check mode)
+      guismojames.opnsense.opnsense_netsnmp_general:
+        location: "{{ snmp_name }}"
+      check_mode: true
+      register: location_check
+
+    - name: Change the location
+      guismojames.opnsense.opnsense_netsnmp_general:
+        location: "{{ snmp_name }}"
+      register: location
+
+    - name: Change the location again (idempotence)
+      guismojames.opnsense.opnsense_netsnmp_general:
+        location: "{{ snmp_name }}"
+      register: location_again
+
+    - name: Check the settings
+      ansible.builtin.assert:
+        that:
+          - snmp_before is not changed
+          - location_check is changed
+          - location is changed
+          - location.settings.location == snmp_name
+          - location.settings.enabled == snmp_before.settings.enabled
+          - location.settings.listen == snmp_before.settings.listen
+          - location_again is not changed
+
+    - name: Create a disabled SNMPv3 user
+      guismojames.opnsense.opnsense_netsnmp_user:
+        username: "{{ snmp_name }}"
+        password: "{{ snmp_password }}"
+        encryption_key: "{{ snmp_password }}-key"
+        enabled: false
+      register: user
+
+    - name: Create the user again (idempotence)
+      guismojames.opnsense.opnsense_netsnmp_user:
+        username: "{{ snmp_name }}"
+        password: "{{ snmp_password }}"
+        encryption_key: "{{ snmp_password }}-key"
+        enabled: false
+      register: user_again
+
+    - name: Allow writes, by UUID, secrets unchanged
+      guismojames.opnsense.opnsense_netsnmp_user:
+        uuid: "{{ user.user.uuid }}"
+        read_write: true
+      register: user_update
+
+    - name: Check the user
+      ansible.builtin.assert:
+        that:
+          - user is changed
+          - user.user.password == '********'
+          - not user.user.enabled
+          - user_again is not changed
+          - user_update is changed
+          - user_update.user.read_write
+
+    - name: Delete the user
+      guismojames.opnsense.opnsense_netsnmp_user:
+        username: "{{ snmp_name }}"
+        state: absent
+      register: user_delete
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - user_delete is changed
+
+  always:
+    - name: Clean up the user
+      guismojames.opnsense.opnsense_netsnmp_user:
+        uuid: "{{ user.user.uuid }}"
+        state: absent
+      when: user.user.uuid | default('') | length > 0
+      failed_when: false
+
+    - name: Restore the location
+      guismojames.opnsense.opnsense_netsnmp_general:
+        location: "{{ snmp_original_location }}"
+      when: snmp_original_location is defined
+      register: location_restore
