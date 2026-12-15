@@ -1,0 +1,104 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab): creates, updates and deletes a temporary
+# gateway on the lan interface with a documentation address (RFC 5737). The
+# gateway stays disabled, with the lowest priority and no route using it:
+# OPNsense skips it when choosing the default route. Applying reloads the
+# routes, reinstalling the existing ones.
+- name: Gateway integration tests
+  block:
+    - name: Pick a unique name and documentation address
+      ansible.builtin.set_fact:
+        gw_name: "ansible_test_{{ 99999999 | random }}"
+        gw_address: "192.0.2.{{ range(1, 254) | random }}"
+
+    - name: Create the gateway disabled (check mode)
+      guismojames.opnsense.opnsense_routing_gateway:
+        name: "{{ gw_name }}"
+        interface: lan
+        gateway: "{{ gw_address }}"
+        description: "{{ gw_name }}"
+        enabled: false
+      check_mode: true
+      register: gw_check
+
+    - name: Create the gateway disabled
+      guismojames.opnsense.opnsense_routing_gateway:
+        name: "{{ gw_name }}"
+        interface: lan
+        gateway: "{{ gw_address }}"
+        description: "{{ gw_name }}"
+        enabled: false
+      register: gw
+
+    - name: Create the gateway again (idempotence)
+      guismojames.opnsense.opnsense_routing_gateway:
+        name: "{{ gw_name }}"
+        interface: lan
+        gateway: "{{ gw_address }}"
+        description: "{{ gw_name }}"
+        enabled: false
+      register: gw_again
+
+    - name: Check creation
+      ansible.builtin.assert:
+        that:
+          - gw_check is changed
+          - gw is changed
+          - gw.gateway.uuid | length > 0
+          - not gw.gateway.enabled
+          - not gw.gateway.default_gateway
+          - gw.gateway.priority == 255
+          - gw.gateway.monitor_disable
+          - gw_again is not changed
+
+    - name: Change the weight and thresholds
+      guismojames.opnsense.opnsense_routing_gateway:
+        name: "{{ gw_name }}"
+        weight: 3
+        latency_low: 100
+        latency_high: 400
+      register: gw_update
+
+    - name: Same change by UUID (idempotence)
+      guismojames.opnsense.opnsense_routing_gateway:
+        uuid: "{{ gw.gateway.uuid }}"
+        weight: 3
+        latency_low: 100
+        latency_high: 400
+      register: gw_update_again
+
+    - name: Check the update
+      ansible.builtin.assert:
+        that:
+          - gw_update is changed
+          - gw_update.gateway.weight == 3
+          - gw_update.gateway.latency_high == 400
+          - not gw_update.gateway.enabled
+          - gw_update_again is not changed
+
+    - name: Delete the gateway
+      guismojames.opnsense.opnsense_routing_gateway:
+        name: "{{ gw_name }}"
+        state: absent
+      register: gw_delete
+
+    - name: Delete the gateway again (idempotence)
+      guismojames.opnsense.opnsense_routing_gateway:
+        name: "{{ gw_name }}"
+        state: absent
+      register: gw_delete_again
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - gw_delete is changed
+          - gw_delete_again is not changed
+
+  always:
+    - name: Clean up the gateway
+      guismojames.opnsense.opnsense_routing_gateway:
+        uuid: "{{ gw.gateway.uuid }}"
+        state: absent
+      when: gw.gateway.uuid | default('') | length > 0
+      failed_when: false
