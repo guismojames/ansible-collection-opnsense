@@ -1,0 +1,94 @@
+---
+# Runs against the REAL OPNsense instance of the OPNSENSE_* environment
+# variables (make integration-lab): creates, updates and deletes a temporary
+# static route. It sends a host of a documentation network (RFC 5737) to the
+# Null4 gateway, which discards the traffic: it cannot divert real traffic.
+# Applying reloads the routing table, reinstalling the existing routes.
+- name: Static route integration tests
+  block:
+    - name: Pick a unique description and documentation hosts
+      ansible.builtin.set_fact:
+        route_name: "ansible_test_{{ 99999999 | random }}"
+        route_host: "{{ range(1, 254) | random }}"
+
+    - name: Create the route (check mode)
+      guismojames.opnsense.opnsense_routes_static_route:
+        network: "198.51.100.{{ route_host }}/32"
+        gateway: Null4
+        description: "{{ route_name }}"
+      check_mode: true
+      register: route_check
+
+    - name: Create the route
+      guismojames.opnsense.opnsense_routes_static_route:
+        network: "198.51.100.{{ route_host }}/32"
+        gateway: Null4
+        description: "{{ route_name }}"
+      register: route
+
+    - name: Create the route again (idempotence)
+      guismojames.opnsense.opnsense_routes_static_route:
+        network: "198.51.100.{{ route_host }}/32"
+        gateway: Null4
+        description: "{{ route_name }}"
+      register: route_again
+
+    - name: Check creation
+      ansible.builtin.assert:
+        that:
+          - route_check is changed
+          - route is changed
+          - route.route.uuid | length > 0
+          - route.route.gateway == 'Null4'
+          - route.route.enabled
+          - route_again is not changed
+          - route_again.route.uuid == route.route.uuid
+
+    - name: Move the route to another network and disable it, by UUID
+      guismojames.opnsense.opnsense_routes_static_route:
+        uuid: "{{ route.route.uuid }}"
+        network: "203.0.113.{{ route_host }}/32"
+        enabled: false
+      register: route_moved
+
+    - name: Same change again (idempotence)
+      guismojames.opnsense.opnsense_routes_static_route:
+        uuid: "{{ route.route.uuid }}"
+        network: "203.0.113.{{ route_host }}/32"
+        enabled: false
+      register: route_moved_again
+
+    - name: Check the update
+      ansible.builtin.assert:
+        that:
+          - route_moved is changed
+          - route_moved.route.network == '203.0.113.' ~ route_host ~ '/32'
+          - not route_moved.route.enabled
+          - route_moved.route.description == route_name
+          - route_moved_again is not changed
+
+    - name: Delete the route
+      guismojames.opnsense.opnsense_routes_static_route:
+        network: "203.0.113.{{ route_host }}/32"
+        state: absent
+      register: route_delete
+
+    - name: Delete the route again (idempotence)
+      guismojames.opnsense.opnsense_routes_static_route:
+        network: "203.0.113.{{ route_host }}/32"
+        state: absent
+      register: route_delete_again
+
+    - name: Check deletion
+      ansible.builtin.assert:
+        that:
+          - route_delete is changed
+          - route_delete_again is not changed
+
+  always:
+    - name: Clean up the route
+      guismojames.opnsense.opnsense_routes_static_route:
+        uuid: "{{ route.route.uuid }}"
+        state: absent
+      when: route.route.uuid | default('') | length > 0
+      failed_when: false

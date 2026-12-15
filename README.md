@@ -22,6 +22,7 @@ manage [OPNsense](https://opnsense.org/) firewalls through the OPNsense REST API
 | `guismojames.opnsense.opnsense_ipsec_connection_remote` | Manage the remote authentications of IPsec connections |
 | `guismojames.opnsense.opnsense_ipsec_connection_child` | Manage the children of IPsec connections, ESP phase 2 |
 | `guismojames.opnsense.opnsense_ipsec_pre_shared_key` | Manage IPsec pre-shared keys |
+| `guismojames.opnsense.opnsense_routes_static_route` | Manage static routes |
 
 All modules belong to the `guismojames.opnsense.opnsense` action group: set
 the connection options once with
