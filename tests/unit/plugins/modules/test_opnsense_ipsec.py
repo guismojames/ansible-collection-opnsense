@@ -18,7 +18,7 @@ from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_ip
 from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_ipsec_connection_remote as remote
 from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_ipsec_pre_shared_key as psk
 
-CONNECTION = dict(uri='https://fw.example.com', api_key='key', api_secret='secret', validate_certs=True)
+CONNECTION = dict(uri='https://fw.example.com', api_key='K3yT3st', api_secret='S3cr3tT3st', validate_certs=True)
 
 AUTH = dict(
     defaults={'enabled': '1', 'round': '0', 'auth': 'psk', 'id': '', 'eap_id': '', 'certs': '', 'pubkeys': '',

@@ -16,7 +16,7 @@ from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_fi
 from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_firewall_one_to_one_nat_rule as one_to_one
 from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_firewall_source_nat_rule as snat
 
-CONNECTION = dict(uri='https://fw.example.com', api_key='key', api_secret='secret', validate_certs=True)
+CONNECTION = dict(uri='https://fw.example.com', api_key='K3yT3st', api_secret='S3cr3tT3st', validate_certs=True)
 
 INTERFACES = ['lan', 'wan', 'opt1']
 

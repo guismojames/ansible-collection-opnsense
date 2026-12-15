@@ -14,7 +14,7 @@ from ansible.module_utils.testing import patch_module_args
 from ansible_collections.guismojames.opnsense.plugins.module_utils import opnsense
 from ansible_collections.guismojames.opnsense.plugins.modules import opnsense_firewall_filter_rule as module
 
-CONNECTION = dict(uri='https://fw.example.com', api_key='key', api_secret='secret', validate_certs=True)
+CONNECTION = dict(uri='https://fw.example.com', api_key='K3yT3st', api_secret='S3cr3tT3st', validate_certs=True)
 
 INTERFACES = ['lan', 'wan', 'opt1']
 
